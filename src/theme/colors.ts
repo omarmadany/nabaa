@@ -2,12 +2,14 @@
 export const colors = {
   primary: '#4796E7',
   primaryLight: '#B4DFFB',
-  navy: '#0F2A4A',
-  background: '#F3F8FF',
+  navy: '#0B2E4F',
+  slate: '#35607F',
+  background: '#F4FAFF',
   surface: '#FFFFFF',
-  textPrimary: '#0F2A4A',
-  textMuted: '#7A8CA5',
-  border: '#D6E6F7',
+  cardLight: '#DCF1FF',
+  progressTrack: '#D3DDE6',
+  textPrimary: '#0B2E4F',
+  textMuted: '#5B7A94',
 } as const;
 
 // ── Types ───────────────────────────────────────
