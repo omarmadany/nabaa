@@ -1,11 +1,15 @@
+// ── Imports ───────────────────────────────────────
 import { StatusBar } from 'expo-status-bar';
-import SplashScreen from './src/screens/SplashScreen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import RootNavigator from './src/navigation/RootNavigator';
+
+// ── Component ───────────────────────────────────────
 export default function App() {
   return (
-    <>
+    <SafeAreaProvider>
       <StatusBar style="dark" />
-      <SplashScreen />
-    </>
+      <RootNavigator />
+    </SafeAreaProvider>
   );
 }
