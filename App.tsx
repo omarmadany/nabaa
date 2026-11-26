@@ -1,21 +1,20 @@
 // ── Imports ───────────────────────────────────────
 import { useEffect } from 'react';
-import { Tajawal_400Regular, useFonts } from '@expo-google-fonts/tajawal';
+import { useFonts } from '@expo-google-fonts/tajawal';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import RootNavigator from './src/navigation/RootNavigator';
+import { fontAssets } from './src/theme/typography';
 
 // ── Constants ───────────────────────────────────────
-const FONT_ASSETS = { Tajawal_400Regular };
-
 // Keeps the native splash visible until the fonts are ready.
 SplashScreen.preventAutoHideAsync();
 
 // ── Component ───────────────────────────────────────
 export default function App() {
-  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
   // On a font error the app still opens with the system font instead of hanging.
   const isReady = fontsLoaded || fontError !== null;
 
