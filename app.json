@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.omarmadani.nabaa",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -22,16 +23,21 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-  "expo-font",
-  [
-    "expo-splash-screen",
-    {
-      "image": "./assets/splash-icon.png",
-      "imageWidth": 200,
-      "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2e953cda-3c8d-45e6-8ae5-ccd5270a53af"
+      }
     }
-  ]
-  ]
   }
 }
