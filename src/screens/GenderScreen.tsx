@@ -1,7 +1,10 @@
 // ── Imports ───────────────────────────────────────
+import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Gender } from '../components/GenderIcon';
+import GenderCard from '../components/GenderCard';
 import ProgressBar from '../components/ProgressBar';
 import StepHeader from '../components/StepHeader';
 import { colors } from '../theme/colors';
@@ -12,14 +15,19 @@ const TOTAL_STEPS = 3;
 const CURRENT_STEP = 1;
 const SCREEN_TITLE = 'Select your gender';
 const SCREEN_SUBTITLE = 'We will calculate your recommended water intake';
+const DEFAULT_GENDER: Gender = 'female';
 // Figma: progress bar at Y=108, mock status bar ends at Y=56 (12 + 44).
-// The real status bar is handled by SafeAreaView, so only the 52 gap is added.
 const DESIGN_TOP_GAP = 52;
 const DESIGN_PROGRESS_TO_TITLE_GAP = 33;
+// Figma: subtitle ends at Y=203, cards start at Y=283.
+const DESIGN_HEADER_TO_CARDS_GAP = 80;
+const DESIGN_CARDS_HORIZONTAL_PADDING = 24;
+const DESIGN_CARDS_GAP = 24;
 
 // ── Component ───────────────────────────────────────
 export default function GenderScreen() {
   const { width: screenWidth } = useWindowDimensions();
+  const [selectedGender, setSelectedGender] = useState<Gender>(DEFAULT_GENDER);
   const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
 
   return (
@@ -30,6 +38,29 @@ export default function GenderScreen() {
       <View style={{ marginTop: scale(DESIGN_PROGRESS_TO_TITLE_GAP) }}>
         <StepHeader title={SCREEN_TITLE} subtitle={SCREEN_SUBTITLE} />
       </View>
+      <View
+        style={[
+          styles.cardsRow,
+          {
+            marginTop: scale(DESIGN_HEADER_TO_CARDS_GAP),
+            paddingHorizontal: scale(DESIGN_CARDS_HORIZONTAL_PADDING),
+            gap: scale(DESIGN_CARDS_GAP),
+          },
+        ]}
+      >
+        <GenderCard
+          gender="female"
+          label="Female"
+          isSelected={selectedGender === 'female'}
+          onPress={setSelectedGender}
+        />
+        <GenderCard
+          gender="male"
+          label="Male"
+          isSelected={selectedGender === 'male'}
+          onPress={setSelectedGender}
+        />
+      </View>
     </SafeAreaView>
   );
 }
@@ -39,5 +70,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  cardsRow: {
+    flexDirection: 'row',
+    // Keeps Female on the left like the Figma design, even on an Arabic (RTL) phone.
+    direction: 'ltr',
   },
 });
