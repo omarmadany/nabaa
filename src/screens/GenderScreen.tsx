@@ -1,5 +1,7 @@
 // ── Imports ───────────────────────────────────────
 import { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,8 +10,12 @@ import { Gender } from '../components/GenderIcon';
 import PrimaryButton from '../components/PrimaryButton';
 import ProgressBar from '../components/ProgressBar';
 import StepHeader from '../components/StepHeader';
+import { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
+
+// ── Types ───────────────────────────────────────
+type GenderNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Gender'>;
 
 // ── Constants ───────────────────────────────────────
 const TOTAL_STEPS = 3;
@@ -31,11 +37,13 @@ const DESIGN_BUTTON_BOTTOM_GAP = 82;
 // ── Component ───────────────────────────────────────
 export default function GenderScreen() {
   const { width: screenWidth } = useWindowDimensions();
+  const navigation = useNavigation<GenderNavigationProp>();
   const [selectedGender, setSelectedGender] = useState<Gender>(DEFAULT_GENDER);
   const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
 
-  // Navigation to the height/weight screen is wired once that screen exists.
-  const handleNextPress = (): void => {};
+  const handleNextPress = (): void => {
+    navigation.navigate('BodyMetrics');
+  };
 
   return (
     <SafeAreaView style={styles.container}>
