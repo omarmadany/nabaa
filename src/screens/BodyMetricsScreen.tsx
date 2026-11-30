@@ -1,9 +1,11 @@
 // ── Imports ───────────────────────────────────────
+import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProgressBar from '../components/ProgressBar';
 import StepHeader from '../components/StepHeader';
+import WheelPicker from '../components/WheelPicker';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
 
@@ -18,11 +20,16 @@ const DESIGN_TOP_GAP = 52;
 const DESIGN_PROGRESS_TO_TITLE_GAP = 33;
 // Figma: title ends at Y=174 and the subtitle starts at Y=174.
 const DESIGN_TITLE_SUBTITLE_GAP = 0;
+const DESIGN_HEADER_TO_WHEELS_GAP = 60;
+const WEIGHT_MIN = 30;
+const WEIGHT_MAX = 200;
+const DEFAULT_WEIGHT = 70;
 
 // ── Component ───────────────────────────────────────
 export default function BodyMetricsScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
+  const [weight, setWeight] = useState<number>(DEFAULT_WEIGHT);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -38,6 +45,9 @@ export default function BodyMetricsScreen() {
             subtitleGap={DESIGN_TITLE_SUBTITLE_GAP}
           />
         </View>
+        <View style={[styles.wheelsRow, { marginTop: scale(DESIGN_HEADER_TO_WHEELS_GAP) }]}>
+          <WheelPicker min={WEIGHT_MIN} max={WEIGHT_MAX} value={weight} onChange={setWeight} />
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -51,5 +61,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  wheelsRow: {
+    alignItems: 'center',
   },
 });
