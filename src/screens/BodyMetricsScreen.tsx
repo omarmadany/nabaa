@@ -1,6 +1,6 @@
 // ── Imports ───────────────────────────────────────
 import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProgressBar from '../components/ProgressBar';
@@ -8,6 +8,7 @@ import StepHeader from '../components/StepHeader';
 import WheelPicker from '../components/WheelPicker';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
+import { fontFamily } from '../theme/typography';
 
 // ── Constants ───────────────────────────────────────
 const TOTAL_STEPS = 3;
@@ -15,21 +16,43 @@ const CURRENT_STEP = 2;
 const SCREEN_TITLE = 'Select height, weight, and age';
 const SCREEN_SUBTITLE =
   'Enter your age, height in centimeters, and weight in kilograms to help us calculate your daily water intake and set a suitable goal for you.';
-// Same top layout as GenderScreen: progress bar at Y=108, title at Y=145.
 const DESIGN_TOP_GAP = 52;
 const DESIGN_PROGRESS_TO_TITLE_GAP = 33;
-// Figma: title ends at Y=174 and the subtitle starts at Y=174.
 const DESIGN_TITLE_SUBTITLE_GAP = 0;
 const DESIGN_HEADER_TO_WHEELS_GAP = 60;
+// Figma: column label is Tajawal Regular 24, 24 high.
+const DESIGN_LABEL_FONT_SIZE = 24;
+const DESIGN_LABEL_HEIGHT = 24;
+const DESIGN_LABEL_TO_WHEEL_GAP = 8;
+const DESIGN_COLUMN_GAP = 40;
+
 const WEIGHT_MIN = 30;
 const WEIGHT_MAX = 200;
 const DEFAULT_WEIGHT = 70;
+const HEIGHT_MIN = 100;
+const HEIGHT_MAX = 250;
+const DEFAULT_HEIGHT = 170;
+const AGE_MIN = 10;
+const AGE_MAX = 100;
+const DEFAULT_AGE = 25;
 
 // ── Component ───────────────────────────────────────
 export default function BodyMetricsScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
   const [weight, setWeight] = useState<number>(DEFAULT_WEIGHT);
+  const [height, setHeight] = useState<number>(DEFAULT_HEIGHT);
+  const [age, setAge] = useState<number>(DEFAULT_AGE);
+
+  const labelStyle = {
+    fontFamily: fontFamily.regular,
+    fontSize: scale(DESIGN_LABEL_FONT_SIZE),
+    height: scale(DESIGN_LABEL_HEIGHT),
+    lineHeight: scale(DESIGN_LABEL_HEIGHT),
+    color: colors.primary,
+    textAlign: 'center' as const,
+    marginBottom: scale(DESIGN_LABEL_TO_WHEEL_GAP),
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -45,8 +68,24 @@ export default function BodyMetricsScreen() {
             subtitleGap={DESIGN_TITLE_SUBTITLE_GAP}
           />
         </View>
-        <View style={[styles.wheelsRow, { marginTop: scale(DESIGN_HEADER_TO_WHEELS_GAP) }]}>
-          <WheelPicker min={WEIGHT_MIN} max={WEIGHT_MAX} value={weight} onChange={setWeight} />
+        <View
+          style={[
+            styles.wheelsRow,
+            { marginTop: scale(DESIGN_HEADER_TO_WHEELS_GAP), gap: scale(DESIGN_COLUMN_GAP) },
+          ]}
+        >
+          <View>
+            <Text style={labelStyle}>Weight</Text>
+            <WheelPicker min={WEIGHT_MIN} max={WEIGHT_MAX} value={weight} onChange={setWeight} />
+          </View>
+          <View>
+            <Text style={labelStyle}>Height</Text>
+            <WheelPicker min={HEIGHT_MIN} max={HEIGHT_MAX} value={height} onChange={setHeight} />
+          </View>
+          <View>
+            <Text style={labelStyle}>Age</Text>
+            <WheelPicker min={AGE_MIN} max={AGE_MAX} value={age} onChange={setAge} />
+          </View>
         </View>
       </View>
     </SafeAreaView>
@@ -63,6 +102,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   wheelsRow: {
-    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
   },
 });
