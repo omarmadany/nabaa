@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import GenderCard from '../components/GenderCard';
 import { Gender } from '../components/GenderIcon';
 import PrimaryButton from '../components/PrimaryButton';
-import ProgressBar from '../components/ProgressBar';
 import StepHeader from '../components/StepHeader';
 import { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
@@ -18,14 +17,12 @@ import { scaleToWidth } from '../theme/scale';
 type GenderNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Gender'>;
 
 // ── Constants ───────────────────────────────────────
-const TOTAL_STEPS = 3;
-const CURRENT_STEP = 1;
 const SCREEN_TITLE = 'Select your gender';
 const SCREEN_SUBTITLE = 'We will calculate your recommended water intake';
 const NEXT_BUTTON_LABEL = 'Next';
 const DEFAULT_GENDER: Gender = 'female';
-// Figma: progress bar at Y=108, mock status bar ends at Y=56 (12 + 44).
-const DESIGN_TOP_GAP = 52;
+// Space the fixed progress bar (in RootNavigator) occupies: top gap 52 + bar height 6.
+const DESIGN_BAR_SPACE = 52 + 6;
 const DESIGN_PROGRESS_TO_TITLE_GAP = 33;
 // Figma: subtitle ends at Y=203, cards start at Y=283.
 const DESIGN_HEADER_TO_CARDS_GAP = 80;
@@ -48,10 +45,9 @@ export default function GenderScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <View style={{ marginTop: scale(DESIGN_TOP_GAP) }}>
-          <ProgressBar totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />
-        </View>
-        <View style={{ marginTop: scale(DESIGN_PROGRESS_TO_TITLE_GAP) }}>
+        <View
+          style={{ marginTop: scale(DESIGN_BAR_SPACE + DESIGN_PROGRESS_TO_TITLE_GAP) }}
+        >
           <StepHeader title={SCREEN_TITLE} subtitle={SCREEN_SUBTITLE} />
         </View>
         <View
