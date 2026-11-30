@@ -1,7 +1,7 @@
 // ── Imports ───────────────────────────────────────
 import { useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   NativeScrollEvent,
@@ -36,6 +36,8 @@ const HIGHLIGHT_OPACITY = 0.19;
 const DESIGN_NUMBER_OFFSET_Y = 4;
 const TICK_SOUND = require('../../assets/sounds/tick.wav');
 const TICK_PLAYERS_COUNT = 3;
+// Lower = the wheel stops sooner after the finger lifts ("fast" is 0.99 on iOS).
+const DECELERATION_RATE = 0.96;
 
 // ── Helpers ───────────────────────────────────────
 // Vibrates on every number; if the device or Expo Go has no haptics module, it fails silently.
@@ -66,6 +68,9 @@ export default function WheelPicker({ min, max, value, onChange }: WheelPickerPr
   const nextPlayerRef = useRef<number>(0);
 
   const lastIndexRef = useRef<number>(value - min);
+  // Tracks the number at the center while scrolling, so the highlight follows instantly.
+  const [centeredValue, setCenteredValue] = useState<number>(value);
+
   const numbers = useMemo(
     () => Array.from({ length: max - min + 1 }, (_, index) => min + index),
     [min, max],
@@ -83,7 +88,7 @@ export default function WheelPicker({ min, max, value, onChange }: WheelPickerPr
     }
   }, []);
 
-  // Fires while dragging: ticks once each time a new number reaches the center.
+  // Fires while scrolling: the moment a new number reaches the center, tick and select it.
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
       const index = clampIndex(
@@ -93,22 +98,12 @@ export default function WheelPicker({ min, max, value, onChange }: WheelPickerPr
       if (index === lastIndexRef.current) return;
 
       lastIndexRef.current = index;
+      setCenteredValue(numbers[index]);
+      onChange(numbers[index]);
       triggerTickHaptic();
       playTick();
     },
-    [rowHeight, numbers.length, playTick],
-  );
-
-  // Fires when the wheel settles: saves the selected number.
-  const handleScrollEnd = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
-      const index = clampIndex(
-        Math.round(event.nativeEvent.contentOffset.y / rowHeight),
-        numbers.length,
-      );
-      onChange(numbers[index]);
-    },
-    [rowHeight, numbers, onChange],
+    [rowHeight, numbers, onChange, playTick],
   );
 
   return (
@@ -128,14 +123,13 @@ export default function WheelPicker({ min, max, value, onChange }: WheelPickerPr
       />
       <FlatList
         data={numbers}
+        extraData={centeredValue}
         keyExtractor={(item) => String(item)}
         showsVerticalScrollIndicator={false}
         snapToInterval={rowHeight}
-        decelerationRate="fast"
+        decelerationRate={DECELERATION_RATE}
         scrollEventThrottle={16}
         onScroll={handleScroll}
-        onMomentumScrollEnd={handleScrollEnd}
-        onScrollEndDrag={handleScrollEnd}
         initialScrollIndex={value - min}
         getItemLayout={(_, index) => ({
           length: rowHeight,
@@ -148,10 +142,10 @@ export default function WheelPicker({ min, max, value, onChange }: WheelPickerPr
             <Text
               style={[
                 styles.number,
-                                {
+                {
                   fontSize: scale(DESIGN_FONT_SIZE),
                   lineHeight: rowHeight,
-                  color: item === value ? colors.primary : colors.primaryLight,
+                  color: item === centeredValue ? colors.primary : colors.primaryLight,
                   transform: [{ translateY: scale(DESIGN_NUMBER_OFFSET_Y) }],
                 },
               ]}
@@ -172,7 +166,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     opacity: HIGHLIGHT_OPACITY,
   },
-    number: {
+  number: {
     fontFamily: fontFamily.regular,
     textAlign: 'center',
     textAlignVertical: 'center',

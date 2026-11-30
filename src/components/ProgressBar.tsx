@@ -1,5 +1,6 @@
 // ── Imports ───────────────────────────────────────
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
@@ -10,11 +11,43 @@ type ProgressBarProps = {
   currentStep: number;
 };
 
+type SegmentProps = {
+  filled: boolean;
+  height: number;
+  radius: number;
+};
+
 // ── Constants ───────────────────────────────────────
 const DESIGN_BAR_WIDTH = 353;
 const DESIGN_SEGMENT_HEIGHT = 6;
 const DESIGN_SEGMENT_GAP = 10;
 const DESIGN_SEGMENT_RADIUS = 2;
+const FILL_MS = 250;
+
+// ── Segment ───────────────────────────────────────
+function Segment({ filled, height, radius }: SegmentProps) {
+  // 0 = track color, 1 = primary color.
+  const progress = useRef(new Animated.Value(filled ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: filled ? 1 : 0,
+      duration: FILL_MS,
+      useNativeDriver: false, // Color interpolation needs the JS driver.
+    }).start();
+  }, [filled, progress]);
+
+  const backgroundColor = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [colors.progressTrack, colors.primary],
+  });
+
+  return (
+    <Animated.View
+      style={[styles.segment, { height, borderRadius: radius, backgroundColor }]}
+    />
+  );
+}
 
 // ── Component ───────────────────────────────────────
 export default function ProgressBar({ totalSteps, currentStep }: ProgressBarProps) {
@@ -32,16 +65,11 @@ export default function ProgressBar({ totalSteps, currentStep }: ProgressBarProp
       ]}
     >
       {Array.from({ length: totalSteps }, (_, index) => (
-        <View
+        <Segment
           key={index}
-          style={[
-            styles.segment,
-            {
-              height: scale(DESIGN_SEGMENT_HEIGHT),
-              borderRadius: scale(DESIGN_SEGMENT_RADIUS),
-              backgroundColor: index < currentStep ? colors.primary : colors.progressTrack,
-            },
-          ]}
+          filled={index < currentStep}
+          height={scale(DESIGN_SEGMENT_HEIGHT)}
+          radius={scale(DESIGN_SEGMENT_RADIUS)}
         />
       ))}
     </View>

@@ -1,5 +1,5 @@
 // ── Imports ───────────────────────────────────────
-import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
@@ -18,8 +18,10 @@ const DESIGN_BUTTON_HEIGHT = 70;
 const DESIGN_BUTTON_RADIUS = 28;
 const DESIGN_LABEL_FONT_SIZE = 20;
 
-const PRESSED_OPACITY = 0.85;
 const DISABLED_OPACITY = 0.5;
+const DEFAULT_OPACITY = 1;
+const RIPPLE_COLOR = 'rgba(255, 255, 255, 0.3)';
+const IOS_PRESSED_OVERLAY_COLOR = 'rgba(255, 255, 255, 0.18)';
 
 // ── Component ───────────────────────────────────────
 export default function PrimaryButton({ label, onPress, disabled = false }: PrimaryButtonProps) {
@@ -27,33 +29,57 @@ export default function PrimaryButton({ label, onPress, disabled = false }: Prim
   const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
 
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      style={({ pressed }) => [
-        styles.button,
+    // The wrapper clips the ripple to the rounded corners.
+    <View
+      style={[
+        styles.wrapper,
         {
           width: scale(DESIGN_BUTTON_WIDTH),
           height: scale(DESIGN_BUTTON_HEIGHT),
           borderRadius: scale(DESIGN_BUTTON_RADIUS),
-          opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
+          opacity: disabled ? DISABLED_OPACITY : DEFAULT_OPACITY,
         },
       ]}
     >
-      <Text style={[styles.label, { fontSize: scale(DESIGN_LABEL_FONT_SIZE) }]}>{label}</Text>
-    </Pressable>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        android_ripple={{ color: RIPPLE_COLOR, borderless: false }}
+        style={({ pressed }) => [
+          styles.pressable,
+          pressed && !disabled && styles.pressedOverlay,
+        ]}
+      >
+        <Text
+          style={[styles.label, { fontSize: scale(DESIGN_LABEL_FONT_SIZE) }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
 // ── Styles ───────────────────────────────────────
 const styles = StyleSheet.create({
-  button: {
+  wrapper: {
     backgroundColor: colors.primary,
+    alignSelf: 'center',
+    maxWidth: '100%',
+    overflow: 'hidden',
+  },
+  pressable: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'center',
+  },
+  pressedOverlay: {
+    backgroundColor: IOS_PRESSED_OVERLAY_COLOR,
   },
   label: {
     fontFamily: fontFamily.regular,
