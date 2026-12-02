@@ -56,6 +56,8 @@ export default function RootNavigator() {
           initialRouteName={INITIAL_ROUTE}
           screenOptions={{
             headerShown: false,
+            animation: 'fade',
+            animationDuration: 150,
             contentStyle: { backgroundColor: colors.background },
           }}
         >
