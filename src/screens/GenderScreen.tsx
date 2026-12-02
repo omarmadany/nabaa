@@ -5,9 +5,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import BottomActions from '../components/BottomActions';
 import GenderCard from '../components/GenderCard';
 import { Gender } from '../components/GenderIcon';
-import PrimaryButton from '../components/PrimaryButton';
 import StepHeader from '../components/StepHeader';
 import { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
@@ -28,8 +28,6 @@ const DESIGN_PROGRESS_TO_TITLE_GAP = 33;
 const DESIGN_HEADER_TO_CARDS_GAP = 80;
 const DESIGN_CARDS_HORIZONTAL_PADDING = 24;
 const DESIGN_CARDS_GAP = 24;
-// Figma: button ends at Y=874 on a 956px frame.
-const DESIGN_BUTTON_BOTTOM_GAP = 82;
 
 // ── Component ───────────────────────────────────────
 export default function GenderScreen() {
@@ -39,7 +37,7 @@ export default function GenderScreen() {
   const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
 
   const handleNextPress = (): void => {
-    navigation.navigate('BodyMetrics');
+    navigation.navigate('BodyMetrics', { gender: selectedGender });
   };
 
   return (
@@ -75,9 +73,7 @@ export default function GenderScreen() {
         </View>
       </View>
 
-      <View style={{ paddingBottom: scale(DESIGN_BUTTON_BOTTOM_GAP) }}>
-        <PrimaryButton label={NEXT_BUTTON_LABEL} onPress={handleNextPress} />
-      </View>
+      <BottomActions nextLabel={NEXT_BUTTON_LABEL} onNext={handleNextPress} />
     </SafeAreaView>
   );
 }

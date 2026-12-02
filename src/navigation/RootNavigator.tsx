@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProgressBar from '../components/ProgressBar';
 import BodyMetricsScreen from '../screens/BodyMetricsScreen';
 import GenderScreen from '../screens/GenderScreen';
+import NameScreen from '../screens/NameScreen';
 import SplashScreen from '../screens/SplashScreen';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
@@ -25,6 +26,7 @@ const DESIGN_TOP_GAP = 52;
 const STEP_BY_ROUTE: Partial<Record<keyof RootStackParamList, number>> = {
   Gender: 1,
   BodyMetrics: 2,
+  Name: 3,
 };
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -60,6 +62,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Splash" component={SplashScreen} />
           <Stack.Screen name="Gender" component={GenderScreen} />
           <Stack.Screen name="BodyMetrics" component={BodyMetricsScreen} />
+          <Stack.Screen name="Name" component={NameScreen} />
         </Stack.Navigator>
       </NavigationContainer>
 
