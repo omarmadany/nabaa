@@ -1,17 +1,25 @@
 // ── Imports ───────────────────────────────────────
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ActivityButton from '../components/ActivityButton';
-import PrimaryButton from '../components/PrimaryButton';
-import SecondaryButton from '../components/SecondaryButton';
+import BottomActions from '../components/BottomActions';
 import StepHeader from '../components/StepHeader';
 import WheelPicker from '../components/WheelPicker';
+import { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
 import { fontFamily } from '../theme/typography';
+
+// ── Types ───────────────────────────────────────
+type BodyMetricsNavigationProp = NativeStackNavigationProp<RootStackParamList, 'BodyMetrics'>;
+type BodyMetricsRouteProp = NativeStackScreenProps<RootStackParamList, 'BodyMetrics'>['route'];
 
 // ── Constants ───────────────────────────────────────
 const SCREEN_TITLE = 'Select height, weight, and age';
@@ -51,15 +59,13 @@ const DESIGN_ACTIVITY_BUTTON_GAP = 13;
 const DESIGN_ACTIVITY_LABEL_TO_BUTTONS_GAP = 22;
 // ESTIMATE (not measured): wheels bottom to "Activity Level".
 const DESIGN_WHEELS_TO_ACTIVITY_GAP = 122;
-// Figma: Next ends at Y=874, Back at Y=885 (44 high) on a 956px frame.
-const DESIGN_NEXT_TO_BACK_GAP = 11;
-const DESIGN_BACK_BOTTOM_GAP = 27;
 
 // ── Component ───────────────────────────────────────
 export default function BodyMetricsScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
-  const navigation = useNavigation();
+  const navigation = useNavigation<BodyMetricsNavigationProp>();
+  const { gender } = useRoute<BodyMetricsRouteProp>().params;
   const [weight, setWeight] = useState<number>(DEFAULT_WEIGHT);
   const [height, setHeight] = useState<number>(DEFAULT_HEIGHT);
   const [age, setAge] = useState<number>(DEFAULT_AGE);
@@ -135,11 +141,11 @@ export default function BodyMetricsScreen() {
         </View>
       </View>
 
-      <View style={{ paddingBottom: scale(DESIGN_BACK_BOTTOM_GAP) }}>
-        <PrimaryButton label="Next" onPress={() => {}} />
-        <View style={{ height: scale(DESIGN_NEXT_TO_BACK_GAP) }} />
-        <SecondaryButton label="Back" onPress={() => navigation.goBack()} />
-      </View>
+      <BottomActions
+        nextLabel="Next"
+        onNext={() => navigation.navigate('Name', { gender })}
+        onBack={() => navigation.goBack()}
+      />
     </SafeAreaView>
   );
 }
