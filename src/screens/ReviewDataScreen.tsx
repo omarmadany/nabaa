@@ -1,6 +1,7 @@
 // ── Imports ───────────────────────────────────────
-import { useNavigation } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -12,12 +13,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { calculateDailyGoalMl, type State } from '../logic/dailyWaterGoal';
+import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
 import { fontFamily } from '../theme/typography';
 
 // ── Types ───────────────────────────────────────
 type StepState = 'waiting' | 'loading' | 'done';
+type ReviewDataRouteProp = RouteProp<RootStackParamList, 'ReviewData'>;
 
 // ── Content ───────────────────────────────────────
 const SCREEN_TITLE = 'Daily Goal Calculation';
@@ -41,6 +45,7 @@ const DESIGN_TITLE_TOP = 148;
 const DESIGN_TITLE_FONT_SIZE = 24;
 const DESIGN_SUBTITLE_TOP_GAP = 14;
 const DESIGN_SUBTITLE_FONT_SIZE = 13;
+const DESIGN_SUBTITLE_HORIZONTAL_MARGIN = 60;
 const DESIGN_ROWS_TOP_GAP = 80;
 const DESIGN_ROW_PITCH = 36;
 const DESIGN_BADGE_SIZE = 26;
@@ -56,16 +61,33 @@ const COLOR_BADGE = '#4796E7';
 const COLOR_CHECK = '#FFFFFF';
 const COLOR_RING_TRACK = 'rgba(71, 150, 231, 0.19)';
 
-// ── Step State Resolution ───────────────────────────────────────
+// ── Domain ───────────────────────────────────────
+function resolveMaternalState(pregnant: boolean, breastfeeding: boolean): State {
+  if (breastfeeding) return 'breastfeeding';
+  if (pregnant) return 'pregnant';
+  return 'none';
+}
+
 function resolveStepState(index: number, activeIndex: number): StepState {
   if (index < activeIndex) return 'done';
   if (index === activeIndex) return 'loading';
   return 'waiting';
 }
 
+function logDailyGoal(goalMl: number): void {
+  console.log('goal ml:', goalMl);
+}
+
 // ── Step Sequence Hook ───────────────────────────────────────
 function useStepSequence(stepCount: number, onComplete: () => void): number {
   const [activeIndex, setActiveIndex] = useState<number>(0);
+  // Keep the latest callback in a ref so the timer effect doesn't reset
+  // every time the caller re-creates `onComplete`.
+  const onCompleteRef = useRef<() => void>(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     if (activeIndex < stepCount) {
@@ -76,16 +98,17 @@ function useStepSequence(stepCount: number, onComplete: () => void): number {
       return () => clearTimeout(stepTimer);
     }
 
-    const finishTimer = setTimeout(onComplete, FINISH_DELAY_MS);
+    const finishTimer = setTimeout(() => onCompleteRef.current(), FINISH_DELAY_MS);
     return () => clearTimeout(finishTimer);
-  }, [activeIndex, stepCount, onComplete]);
+  }, [activeIndex, stepCount]);
 
   return activeIndex;
 }
 
-// ── Step Row ───────────────────────────────────────
+// ── Animated SVG primitives ───────────────────────────────────────
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
+// ── Step Row ───────────────────────────────────────
 type StepRowProps = {
   label: string;
   state: StepState;
@@ -132,13 +155,23 @@ function StepRow({ label, state, size, fontSize, gap }: StepRowProps) {
     }).start();
   }, [state, labelOpacity, ringProgress, checkOpacity]);
 
+  const labelStyle = useMemo(
+    () => [styles.label, { fontSize, marginRight: gap, opacity: labelOpacity }],
+    [fontSize, gap, labelOpacity],
+  );
+
+  const badgeStyle = useMemo(
+    () => [
+      StyleSheet.absoluteFill,
+      styles.checkBadge,
+      { backgroundColor: COLOR_BADGE, borderRadius: size / 2, opacity: checkOpacity },
+    ],
+    [size, checkOpacity],
+  );
+
   return (
     <View style={styles.row}>
-      <Animated.Text
-        style={[styles.label, { fontSize, marginRight: gap, opacity: labelOpacity }]}
-      >
-        {label}
-      </Animated.Text>
+      <Animated.Text style={labelStyle}>{label}</Animated.Text>
 
       <View style={{ width: size, height: size }}>
         <Svg width={size} height={size}>
@@ -165,17 +198,7 @@ function StepRow({ label, state, size, fontSize, gap }: StepRowProps) {
           />
         </Svg>
 
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            styles.checkBadge,
-            {
-              backgroundColor: COLOR_BADGE,
-              borderRadius: size / 2,
-              opacity: checkOpacity,
-            },
-          ]}
-        >
+        <Animated.View style={badgeStyle}>
           <Svg width={size * 0.5} height={size * 0.5} viewBox="0 0 12 12">
             <Path
               d="M2 6.5 L5 9 L10 3"
@@ -196,64 +219,78 @@ function StepRow({ label, state, size, fontSize, gap }: StepRowProps) {
 export default function ReviewDataScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const navigation = useNavigation();
+  const { gender, age, pregnant, breastfeeding } =
+    useRoute<ReviewDataRouteProp>().params;
 
   const scale = useCallback(
     (designValue: number): number => scaleToWidth(designValue, screenWidth),
     [screenWidth],
   );
 
+  const maternalState = resolveMaternalState(pregnant, breastfeeding);
+  const goalMl = useMemo(
+    () => calculateDailyGoalMl(age, gender, maternalState),
+    [age, gender, maternalState],
+  );
+
   const handleSequenceComplete = useCallback(() => {
+    logDailyGoal(goalMl);
     // TODO: navigate to Home once that screen exists.
     navigation.goBack();
-  }, [navigation]);
+  }, [navigation, goalMl]);
 
   const activeIndex = useStepSequence(STEP_LABELS.length, handleSequenceComplete);
 
+  const titleStyle = useMemo(
+    () => [
+      styles.title,
+      { marginTop: scale(DESIGN_TITLE_TOP), fontSize: scale(DESIGN_TITLE_FONT_SIZE) },
+    ],
+    [scale],
+  );
+
+  const subtitleStyle = useMemo(
+    () => [
+      styles.subtitle,
+      {
+        marginTop: scale(DESIGN_SUBTITLE_TOP_GAP),
+        marginHorizontal: scale(DESIGN_SUBTITLE_HORIZONTAL_MARGIN),
+        fontSize: scale(DESIGN_SUBTITLE_FONT_SIZE),
+      },
+    ],
+    [scale],
+  );
+
+  const stepsStyle = useMemo(
+    () => [
+      styles.steps,
+      {
+        marginTop: scale(DESIGN_ROWS_TOP_GAP),
+        paddingRight: scale(DESIGN_RIGHT_MARGIN),
+        gap: scale(DESIGN_ROW_PITCH - DESIGN_BADGE_SIZE),
+      },
+    ],
+    [scale],
+  );
+
+  const badgeSize = scale(DESIGN_BADGE_SIZE);
+  const labelFontSize = scale(DESIGN_LABEL_FONT_SIZE);
+  const labelGap = scale(DESIGN_LABEL_TO_BADGE_GAP);
+
   return (
     <SafeAreaView style={styles.container}>
-      <Text
-        style={[
-          styles.title,
-          {
-            marginTop: scale(DESIGN_TITLE_TOP),
-            fontSize: scale(DESIGN_TITLE_FONT_SIZE),
-          },
-        ]}
-      >
-        {SCREEN_TITLE}
-      </Text>
+      <Text style={titleStyle}>{SCREEN_TITLE}</Text>
+      <Text style={subtitleStyle}>{SCREEN_SUBTITLE}</Text>
 
-      <Text
-        style={[
-          styles.subtitle,
-          {
-            marginTop: scale(DESIGN_SUBTITLE_TOP_GAP),
-            marginHorizontal: scale(60),
-            fontSize: scale(DESIGN_SUBTITLE_FONT_SIZE),
-          },
-        ]}
-      >
-        {SCREEN_SUBTITLE}
-      </Text>
-
-      <View
-        style={[
-          styles.steps,
-          {
-            marginTop: scale(DESIGN_ROWS_TOP_GAP),
-            paddingRight: scale(DESIGN_RIGHT_MARGIN),
-            gap: scale(DESIGN_ROW_PITCH - DESIGN_BADGE_SIZE),
-          },
-        ]}
-      >
+      <View style={stepsStyle}>
         {STEP_LABELS.map((label, index) => (
           <StepRow
             key={label}
             label={label}
             state={resolveStepState(index, activeIndex)}
-            size={scale(DESIGN_BADGE_SIZE)}
-            fontSize={scale(DESIGN_LABEL_FONT_SIZE)}
-            gap={scale(DESIGN_LABEL_TO_BADGE_GAP)}
+            size={badgeSize}
+            fontSize={labelFontSize}
+            gap={labelGap}
           />
         ))}
       </View>

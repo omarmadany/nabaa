@@ -4,7 +4,7 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -43,11 +43,18 @@ type StatusButtonProps = {
   fontSize: number;
 };
 
-// ── Constants ───────────────────────────────────────
+type AvatarProps = {
+  progress: Animated.Value;
+  size: number;
+  iconWidth: number;
+  titleToAvatarGap: number;
+};
+
+// ── Content ───────────────────────────────────────
 const SCREEN_TITLE = 'Your name';
 const NAME_LABEL = 'Name';
 
-// Figma design values — every consumer scales them through `createResponsiveScale`.
+// ── Design Tokens ───────────────────────────────────────
 const DESIGN_BAR_SPACE = 52 + 6;
 const DESIGN_PROGRESS_TO_TITLE_GAP = 33;
 const DESIGN_TITLE_FONT_SIZE = 18;
@@ -73,7 +80,8 @@ const MAX_RENDER_WIDTH = 500;
 
 const SLIDE_DURATION_MS = 220;
 
-// Figma: circle = #4796E7 at 19% opacity, person = #4796E7 solid.
+// ── Palette ───────────────────────────────────────
+// Figma: avatar background = accent at 19% opacity.
 const COLOR_AVATAR_BG = 'rgba(71, 150, 231, 0.19)';
 const COLOR_ACCENT = '#4796E7';
 const COLOR_BORDER_IDLE = '#C6D1DC';
@@ -87,7 +95,7 @@ function createResponsiveScale(screenWidth: number): ResponsiveScale {
   return (designValue: number) => scaleToWidth(designValue, effectiveWidth);
 }
 
-// ── Status Button (Pregnant / Breastfeeding) ───────────────────────────────────────
+// ── Status Button ───────────────────────────────────────
 function StatusButton({
   label,
   selected,
@@ -115,13 +123,13 @@ function StatusButton({
     >
       <Text
         numberOfLines={1}
-        style={{
-          fontFamily: fontFamily.regular,
-          fontSize,
-          color: selected ? COLOR_STATUS_SELECTED_TEXT : COLOR_STATUS_IDLE_TEXT,
-          includeFontPadding: false,
-          textAlignVertical: 'center',
-        }}
+        style={[
+          styles.statusButtonText,
+          {
+            fontSize,
+            color: selected ? COLOR_STATUS_SELECTED_TEXT : COLOR_STATUS_IDLE_TEXT,
+          },
+        ]}
       >
         {label}
       </Text>
@@ -129,12 +137,42 @@ function StatusButton({
   );
 }
 
-// ── Name Screen ───────────────────────────────────────
+// ── Avatar ───────────────────────────────────────
+function Avatar({ progress, size, iconWidth, titleToAvatarGap }: AvatarProps) {
+  const marginTop = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [titleToAvatarGap, 0],
+  });
+  const height = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [size, 0],
+  });
+  const opacity = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0],
+  });
+
+  return (
+    <Animated.View
+      style={[
+        styles.avatar,
+        { marginTop, width: size, height, borderRadius: size / 2, opacity },
+      ]}
+    >
+      <UserIcon width={iconWidth} />
+    </Animated.View>
+  );
+}
+
+// ── Screen ───────────────────────────────────────
 export default function NameScreen() {
   const { width: screenWidth } = useWindowDimensions();
-  const scale = createResponsiveScale(screenWidth);
+  const scale = useMemo<ResponsiveScale>(
+    () => createResponsiveScale(screenWidth),
+    [screenWidth],
+  );
   const navigation = useNavigation<NameNavigationProp>();
-  const { gender } = useRoute<NameRouteProp>().params;
+  const { gender, age } = useRoute<NameRouteProp>().params;
 
   const [name, setName] = useState<string>('');
   // Independent toggles: both, one, or none.
@@ -149,7 +187,7 @@ export default function NameScreen() {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
 
-    const animateTo = (toValue: number): void => {
+    const animateKeyboardTo = (toValue: number): void => {
       Animated.timing(keyboardProgress, {
         toValue,
         duration: SLIDE_DURATION_MS,
@@ -159,8 +197,8 @@ export default function NameScreen() {
       }).start();
     };
 
-    const showSubscription = Keyboard.addListener(showEvent, () => animateTo(1));
-    const hideSubscription = Keyboard.addListener(hideEvent, () => animateTo(0));
+    const showSubscription = Keyboard.addListener(showEvent, () => animateKeyboardTo(1));
+    const hideSubscription = Keyboard.addListener(hideEvent, () => animateKeyboardTo(0));
 
     return () => {
       showSubscription.remove();
@@ -168,20 +206,26 @@ export default function NameScreen() {
     };
   }, [keyboardProgress]);
 
-  const avatarMarginTop = keyboardProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [scale(DESIGN_TITLE_TO_AVATAR_GAP), 0],
-  });
+  const handleNext = useCallback((): void => {
+    Keyboard.dismiss();
+    navigation.navigate('ReviewData', {
+      gender,
+      age,
+      name,
+      pregnant: isFemale && pregnant,
+      breastfeeding: isFemale && breastfeeding,
+    });
+  }, [navigation, gender, age, name, isFemale, pregnant, breastfeeding]);
 
-  const avatarHeight = keyboardProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [scale(DESIGN_AVATAR_SIZE), 0],
-  });
+  const handleBack = useCallback((): void => navigation.goBack(), [navigation]);
 
-  const avatarOpacity = keyboardProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 0],
-  });
+  const togglePregnant = useCallback((): void => {
+    setPregnant((value) => !value);
+  }, []);
+
+  const toggleBreastfeeding = useCallback((): void => {
+    setBreastfeeding((value) => !value);
+  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -189,32 +233,23 @@ export default function NameScreen() {
         <View style={styles.slideArea}>
           <Text
             numberOfLines={1}
-            style={{
-              marginTop: scale(DESIGN_BAR_SPACE + DESIGN_PROGRESS_TO_TITLE_GAP),
-              fontFamily: fontFamily.regular,
-              fontSize: scale(DESIGN_TITLE_FONT_SIZE),
-              color: COLOR_TITLE,
-              textAlign: 'center',
-            }}
+            style={[
+              styles.title,
+              {
+                marginTop: scale(DESIGN_BAR_SPACE + DESIGN_PROGRESS_TO_TITLE_GAP),
+                fontSize: scale(DESIGN_TITLE_FONT_SIZE),
+              },
+            ]}
           >
             {SCREEN_TITLE}
           </Text>
 
-          <Animated.View
-            style={[
-              styles.avatar,
-              {
-                marginTop: avatarMarginTop,
-                width: scale(DESIGN_AVATAR_SIZE),
-                height: avatarHeight,
-                borderRadius: scale(DESIGN_AVATAR_SIZE) / 2,
-                opacity: avatarOpacity,
-                overflow: 'hidden',
-              },
-            ]}
-          >
-            <UserIcon width={scale(DESIGN_AVATAR_ICON_WIDTH)} />
-          </Animated.View>
+          <Avatar
+            progress={keyboardProgress}
+            size={scale(DESIGN_AVATAR_SIZE)}
+            iconWidth={scale(DESIGN_AVATAR_ICON_WIDTH)}
+            titleToAvatarGap={scale(DESIGN_TITLE_TO_AVATAR_GAP)}
+          />
 
           <View style={{ marginTop: scale(DESIGN_AVATAR_TO_INPUT_GAP) }}>
             <FloatingLabelInput
@@ -243,7 +278,7 @@ export default function NameScreen() {
               <StatusButton
                 label="Pregnant"
                 selected={pregnant}
-                onPress={() => setPregnant((value) => !value)}
+                onPress={togglePregnant}
                 width={scale(DESIGN_STATUS_WIDTH)}
                 height={scale(DESIGN_STATUS_HEIGHT)}
                 radius={scale(DESIGN_STATUS_RADIUS)}
@@ -252,7 +287,7 @@ export default function NameScreen() {
               <StatusButton
                 label="Breastfeeding"
                 selected={breastfeeding}
-                onPress={() => setBreastfeeding((value) => !value)}
+                onPress={toggleBreastfeeding}
                 width={scale(DESIGN_STATUS_WIDTH)}
                 height={scale(DESIGN_STATUS_HEIGHT)}
                 radius={scale(DESIGN_STATUS_RADIUS)}
@@ -263,11 +298,7 @@ export default function NameScreen() {
         </View>
       </TouchableWithoutFeedback>
 
-      <BottomActions
-        nextLabel="Next"
-        onNext={() => Keyboard.dismiss()}
-        onBack={() => navigation.goBack()}
-      />
+      <BottomActions nextLabel="Next" onNext={handleNext} onBack={handleBack} />
     </SafeAreaView>
   );
 }
@@ -282,10 +313,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
+  title: {
+    fontFamily: fontFamily.regular,
+    color: COLOR_TITLE,
+    textAlign: 'center',
+  },
   avatar: {
     backgroundColor: COLOR_AVATAR_BG,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   statusRow: {
     flexDirection: 'row',
@@ -296,5 +333,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  statusButtonText: {
+    fontFamily: fontFamily.regular,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
 });

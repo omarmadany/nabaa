@@ -16,6 +16,7 @@ import SplashScreen from '../screens/SplashScreen';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
 import { RootStackParamList } from './types';
+import ReviewDataScreen from '../screens/ReviewDataScreen';
 
 // ── Constants ───────────────────────────────────────
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -65,6 +66,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Gender" component={GenderScreen} />
           <Stack.Screen name="BodyMetrics" component={BodyMetricsScreen} />
           <Stack.Screen name="Name" component={NameScreen} />
+          <Stack.Screen name="ReviewData" component={ReviewDataScreen} />
         </Stack.Navigator>
       </NavigationContainer>
 

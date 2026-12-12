@@ -143,7 +143,7 @@ export default function BodyMetricsScreen() {
 
       <BottomActions
         nextLabel="Next"
-        onNext={() => navigation.navigate('Name', { gender })}
+        onNext={() => navigation.navigate('Name', { gender, age })}
         onBack={() => navigation.goBack()}
       />
     </SafeAreaView>
