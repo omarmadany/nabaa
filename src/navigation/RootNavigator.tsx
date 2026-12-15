@@ -10,21 +10,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ProgressBar from '../components/ProgressBar';
 import BodyMetricsScreen from '../screens/BodyMetricsScreen';
+import DailyGoalResultScreen from '../screens/DailyGoalResultScreen';
 import GenderScreen from '../screens/GenderScreen';
 import NameScreen from '../screens/NameScreen';
+import ReviewDataScreen from '../screens/ReviewDataScreen';
 import SplashScreen from '../screens/SplashScreen';
 import { colors } from '../theme/colors';
 import { scaleToWidth } from '../theme/scale';
 import { RootStackParamList } from './types';
-import ReviewDataScreen from '../screens/ReviewDataScreen';
 
 // ── Constants ───────────────────────────────────────
+type RouteName = keyof RootStackParamList;
+
 const Stack = createNativeStackNavigator<RootStackParamList>();
-const INITIAL_ROUTE = 'Splash';
+const INITIAL_ROUTE: RouteName = 'Splash';
 const TOTAL_STEPS = 3;
 const DESIGN_TOP_GAP = 52;
-// Which screens show the bar, and which step each one is.
-const STEP_BY_ROUTE: Partial<Record<keyof RootStackParamList, number>> = {
+const NO_STEP = 0;
+
+// Maps a route to the onboarding step it belongs to; unlisted routes show no bar.
+const STEP_BY_ROUTE: Partial<Record<RouteName, number>> = {
   Gender: 1,
   BodyMetrics: 2,
   Name: 3,
@@ -32,26 +37,40 @@ const STEP_BY_ROUTE: Partial<Record<keyof RootStackParamList, number>> = {
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
+// ── Helpers ───────────────────────────────────────
+function resolveStepForRoute(routeName: RouteName | undefined): number {
+  if (!routeName) {
+    return NO_STEP;
+  }
+  return STEP_BY_ROUTE[routeName] ?? NO_STEP;
+}
+
+function getCurrentRouteName(): RouteName | undefined {
+  return navigationRef.getCurrentRoute()?.name as RouteName | undefined;
+}
+
 // ── Component ───────────────────────────────────────
 export default function RootNavigator() {
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const scale = (designValue: number): number => scaleToWidth(designValue, screenWidth);
-  const [step, setStep] = useState<number>(0);
+  const [step, setStep] = useState<number>(NO_STEP);
 
-  const updateStep = (): void => {
-    const routeName = navigationRef.getCurrentRoute()?.name as
-      | keyof RootStackParamList
-      | undefined;
-    setStep((routeName && STEP_BY_ROUTE[routeName]) || 0);
+  const scaleByWidth = (designValue: number): number =>
+    scaleToWidth(designValue, screenWidth);
+
+  const syncProgressStep = (): void => {
+    setStep(resolveStepForRoute(getCurrentRouteName()));
   };
+
+  const showProgressBar = step > NO_STEP;
+  const barTopOffset = insets.top + scaleByWidth(DESIGN_TOP_GAP);
 
   return (
     <View style={styles.container}>
       <NavigationContainer
         ref={navigationRef}
-        onReady={updateStep}
-        onStateChange={updateStep}
+        onReady={syncProgressStep}
+        onStateChange={syncProgressStep}
       >
         <Stack.Navigator
           initialRouteName={INITIAL_ROUTE}
@@ -67,16 +86,17 @@ export default function RootNavigator() {
           <Stack.Screen name="BodyMetrics" component={BodyMetricsScreen} />
           <Stack.Screen name="Name" component={NameScreen} />
           <Stack.Screen name="ReviewData" component={ReviewDataScreen} />
+          <Stack.Screen
+            name="DailyGoalResult"
+            component={DailyGoalResultScreen}
+          />
         </Stack.Navigator>
       </NavigationContainer>
 
-      {step > 0 && (
+      {showProgressBar && (
         <View
           pointerEvents="none"
-          style={[
-            styles.barOverlay,
-            { top: insets.top + scale(DESIGN_TOP_GAP) },
-          ]}
+          style={[styles.barOverlay, { top: barTopOffset }]}
         >
           <ProgressBar totalSteps={TOTAL_STEPS} currentStep={step} />
         </View>
