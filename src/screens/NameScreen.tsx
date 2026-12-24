@@ -164,24 +164,13 @@ function Avatar({ progress, size, iconWidth, titleToAvatarGap }: AvatarProps) {
   );
 }
 
-// ── Screen ───────────────────────────────────────
-export default function NameScreen() {
-  const { width: screenWidth } = useWindowDimensions();
-  const scale = useMemo<ResponsiveScale>(
-    () => createResponsiveScale(screenWidth),
-    [screenWidth],
-  );
-  const navigation = useNavigation<NameNavigationProp>();
-  const { gender, age } = useRoute<NameRouteProp>().params;
-
-  const [name, setName] = useState<string>('');
-  // Independent toggles: both, one, or none.
-  const [pregnant, setPregnant] = useState<boolean>(false);
-  const [breastfeeding, setBreastfeeding] = useState<boolean>(false);
-
-  // 0 = keyboard closed (avatar visible); 1 = keyboard open (avatar hidden).
+// ── Keyboard Hook ───────────────────────────────────────
+function useKeyboardSlide(): {
+  keyboardProgress: Animated.Value;
+  isKeyboardOpen: boolean;
+} {
   const keyboardProgress = useRef(new Animated.Value(0)).current;
-  const isFemale = gender === 'female';
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -197,14 +186,41 @@ export default function NameScreen() {
       }).start();
     };
 
-    const showSubscription = Keyboard.addListener(showEvent, () => animateKeyboardTo(1));
-    const hideSubscription = Keyboard.addListener(hideEvent, () => animateKeyboardTo(0));
+    const showSubscription = Keyboard.addListener(showEvent, () => {
+      setIsKeyboardOpen(true);
+      animateKeyboardTo(1);
+    });
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      setIsKeyboardOpen(false);
+      animateKeyboardTo(0);
+    });
 
     return () => {
       showSubscription.remove();
       hideSubscription.remove();
     };
   }, [keyboardProgress]);
+
+  return { keyboardProgress, isKeyboardOpen };
+}
+
+// ── Screen ───────────────────────────────────────
+export default function NameScreen() {
+  const { width: screenWidth } = useWindowDimensions();
+  const scale = useMemo<ResponsiveScale>(
+    () => createResponsiveScale(screenWidth),
+    [screenWidth],
+  );
+  const navigation = useNavigation<NameNavigationProp>();
+  const { gender, age } = useRoute<NameRouteProp>().params;
+
+  const [name, setName] = useState<string>('');
+  // Independent toggles: both, one, or none.
+  const [pregnant, setPregnant] = useState<boolean>(false);
+  const [breastfeeding, setBreastfeeding] = useState<boolean>(false);
+
+  const { keyboardProgress, isKeyboardOpen } = useKeyboardSlide();
+  const isFemale = gender === 'female';
 
   const handleNext = useCallback((): void => {
     Keyboard.dismiss();
@@ -298,7 +314,11 @@ export default function NameScreen() {
         </View>
       </TouchableWithoutFeedback>
 
-      <BottomActions nextLabel="Next" onNext={handleNext} onBack={handleBack} />
+      {/* On Android the window shrinks when the keyboard opens, pushing these
+          buttons over the content. Hide them until the keyboard closes. */}
+      {!isKeyboardOpen && (
+        <BottomActions nextLabel="Next" onNext={handleNext} onBack={handleBack} />
+      )}
     </SafeAreaView>
   );
 }

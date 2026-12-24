@@ -1,6 +1,7 @@
 // ── Imports ───────────────────────────────────────
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -22,6 +23,7 @@ import { fontFamily } from '../theme/typography';
 // ── Types ───────────────────────────────────────
 type StepState = 'waiting' | 'loading' | 'done';
 type ReviewDataRouteProp = RouteProp<RootStackParamList, 'ReviewData'>;
+type ReviewDataNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 // ── Content ───────────────────────────────────────
 const SCREEN_TITLE = 'Daily Goal Calculation';
@@ -218,7 +220,7 @@ function StepRow({ label, state, size, fontSize, gap }: StepRowProps) {
 // ── Screen ───────────────────────────────────────
 export default function ReviewDataScreen() {
   const { width: screenWidth } = useWindowDimensions();
-  const navigation = useNavigation();
+  const navigation = useNavigation<ReviewDataNavigationProp>();
   const { gender, age, pregnant, breastfeeding } =
     useRoute<ReviewDataRouteProp>().params;
 
@@ -235,8 +237,8 @@ export default function ReviewDataScreen() {
 
   const handleSequenceComplete = useCallback(() => {
     logDailyGoal(goalMl);
-    // TODO: navigate to Home once that screen exists.
-    navigation.goBack();
+    // replace (not navigate) so Back never returns to the calculation animation.
+    navigation.replace('DailyGoalResult', { goalMl });
   }, [navigation, goalMl]);
 
   const activeIndex = useStepSequence(STEP_LABELS.length, handleSequenceComplete);
