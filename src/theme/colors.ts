@@ -10,6 +10,7 @@ export const colors = {
   progressTrack: '#D3DDE6',
   textPrimary: '#0B2E4F',
   textMuted: '#5B7A94',
+  homeBackground: '#F5F9FE',
 } as const;
 
 // ── Types ───────────────────────────────────────

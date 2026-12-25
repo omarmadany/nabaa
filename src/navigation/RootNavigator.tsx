@@ -4,7 +4,7 @@ import {
   createNavigationContainerRef,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import ProgressBar from '../components/ProgressBar';
 import BodyMetricsScreen from '../screens/BodyMetricsScreen';
 import DailyGoalResultScreen from '../screens/DailyGoalResultScreen';
 import GenderScreen from '../screens/GenderScreen';
+import HomeScreen from '../screens/HomeScreen';
 import NameScreen from '../screens/NameScreen';
 import ReviewDataScreen from '../screens/ReviewDataScreen';
 import SplashScreen from '../screens/SplashScreen';
@@ -39,9 +40,7 @@ const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 // ── Helpers ───────────────────────────────────────
 function resolveStepForRoute(routeName: RouteName | undefined): number {
-  if (!routeName) {
-    return NO_STEP;
-  }
+  if (!routeName) return NO_STEP;
   return STEP_BY_ROUTE[routeName] ?? NO_STEP;
 }
 
@@ -55,12 +54,14 @@ export default function RootNavigator() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<number>(NO_STEP);
 
-  const scaleByWidth = (designValue: number): number =>
-    scaleToWidth(designValue, screenWidth);
+  const scaleByWidth = useCallback(
+    (designValue: number): number => scaleToWidth(designValue, screenWidth),
+    [screenWidth],
+  );
 
-  const syncProgressStep = (): void => {
+  const syncProgressStep = useCallback((): void => {
     setStep(resolveStepForRoute(getCurrentRouteName()));
-  };
+  }, []);
 
   const showProgressBar = step > NO_STEP;
   const barTopOffset = insets.top + scaleByWidth(DESIGN_TOP_GAP);
@@ -90,6 +91,7 @@ export default function RootNavigator() {
             name="DailyGoalResult"
             component={DailyGoalResultScreen}
           />
+          <Stack.Screen name="Home" component={HomeScreen} />
         </Stack.Navigator>
       </NavigationContainer>
 

@@ -1,6 +1,6 @@
 // ── Imports ───────────────────────────────────────
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Keyboard,
@@ -20,12 +20,8 @@ import { scaleToWidth } from '../theme/scale';
 import { fontFamily } from '../theme/typography';
 
 // ── Types ───────────────────────────────────────
-type ExtendedRootStackParamList = RootStackParamList & {
-  ContinueSetup: { goalMl: number };
-};
-
 type DailyGoalResultScreenProps = NativeStackScreenProps<
-  ExtendedRootStackParamList,
+  RootStackParamList,
   'DailyGoalResult'
 >;
 
@@ -108,6 +104,16 @@ function isOutsideRecommended(goalMl: number): boolean {
   return liters < RECOMMENDED_MIN_LITERS || liters > RECOMMENDED_MAX_LITERS;
 }
 
+function resolveMessage(goalMl: number, hasRangeError: boolean): string | null {
+  if (hasRangeError) return RANGE_MESSAGE;
+  if (isOutsideRecommended(goalMl)) return UNUSUAL_MESSAGE;
+  return null;
+}
+
+function withLineHeight(fontSize: number): number {
+  return fontSize * LINE_HEIGHT_RATIO;
+}
+
 // ── Hooks ───────────────────────────────────────
 function usePopIn() {
   const scale = useRef(new Animated.Value(0)).current;
@@ -134,42 +140,39 @@ function usePopIn() {
 function useTimedValue(duration: number) {
   const value = useRef(new Animated.Value(0)).current;
 
-  const animateTo = (toValue: number): void => {
-    Animated.timing(value, {
-      toValue,
-      duration,
-      useNativeDriver: true,
-    }).start();
-  };
+  const animateTo = useCallback(
+    (toValue: number): void => {
+      Animated.timing(value, {
+        toValue,
+        duration,
+        useNativeDriver: true,
+      }).start();
+    },
+    [value, duration],
+  );
 
   return { value, animateTo };
 }
 
-// ── Component ───────────────────────────────────────
-export default function DailyGoalResultScreen({
-  route,
-  navigation,
-}: DailyGoalResultScreenProps) {
+function useResponsiveScale() {
   const { width: screenWidth } = useWindowDimensions();
-  const { scale, opacity } = usePopIn();
-  const { value: pressOpacity, animateTo: animatePress } = useTimedValue(PRESS_FADE_MS);
-  const { value: editProgress, animateTo: animateEdit } = useTimedValue(EDIT_DURATION_MS);
-  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
-  const [goalMl, setGoalMl] = useState<number>(route.params.goalMl);
-  const [draft, setDraft] = useState<string>(formatLiters(route.params.goalMl));
-  const [hasRangeError, setHasRangeError] = useState<boolean>(false);
+  return useCallback(
+    (designValue: number): number => scaleToWidth(designValue, screenWidth),
+    [screenWidth],
+  );
+}
 
-  const scaleByWidth = (designValue: number): number =>
-    scaleToWidth(designValue, screenWidth);
+function useGoalEditor(initialGoalMl: number) {
+  const [goalMl, setGoalMl] = useState(initialGoalMl);
+  const [draft, setDraft] = useState(() => formatLiters(initialGoalMl));
+  const [hasRangeError, setHasRangeError] = useState(false);
 
-  const goalFontSize = scaleByWidth(DESIGN_GOAL_FONT_SIZE);
-  const titleFontSize = scaleByWidth(DESIGN_TITLE_FONT_SIZE);
-  const goalLineHeight = goalFontSize * LINE_HEIGHT_RATIO;
+  const restoreDraft = useCallback(() => {
+    setDraft(formatLiters(goalMl));
+  }, [goalMl]);
 
-  const restoreDraft = (): void => setDraft(formatLiters(goalMl));
-
-  const commitDraft = (): void => {
+  const commitDraft = useCallback(() => {
     const liters = parseLiters(draft);
     if (liters === null) {
       restoreDraft();
@@ -183,29 +186,64 @@ export default function DailyGoalResultScreen({
     const newGoalMl = Math.round(liters * ML_PER_LITER);
     setGoalMl(newGoalMl);
     setDraft(formatLiters(newGoalMl));
-  };
+  }, [draft, restoreDraft]);
 
-  const handleFocus = (): void => {
-    setHasRangeError(false);
-    animateEdit(1);
-  };
+  const clearRangeError = useCallback(() => setHasRangeError(false), []);
 
-  const handleBlur = (): void => {
-    commitDraft();
-    animateEdit(0);
-  };
-
-  const handleChangeText = (text: string): void => {
+  const changeDraft = useCallback((text: string) => {
     const normalized = normalizeDigits(text).replace(',', '.');
     if (!isValidDraft(normalized)) return;
     setDraft(normalized);
+  }, []);
+
+  return {
+    goalMl,
+    draft,
+    hasRangeError,
+    commitDraft,
+    clearRangeError,
+    changeDraft,
   };
-  
-  const handleNextPress = (): void => {
+}
+
+// ── Component ───────────────────────────────────────
+export default function DailyGoalResultScreen({
+  route,
+  navigation,
+}: DailyGoalResultScreenProps) {
+  const initialGoalMl = route.params.goalMl;
+  const scaleByWidth = useResponsiveScale();
+  const { scale, opacity } = usePopIn();
+  const { value: pressOpacity, animateTo: animatePress } = useTimedValue(PRESS_FADE_MS);
+  const { value: editProgress, animateTo: animateEdit } = useTimedValue(EDIT_DURATION_MS);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  const {
+    goalMl,
+    draft,
+    hasRangeError,
+    commitDraft,
+    clearRangeError,
+    changeDraft,
+  } = useGoalEditor(initialGoalMl);
+
+  const goalFontSize = scaleByWidth(DESIGN_GOAL_FONT_SIZE);
+  const titleFontSize = scaleByWidth(DESIGN_TITLE_FONT_SIZE);
+
+  const handleFocus = useCallback(() => {
+    clearRangeError();
+    animateEdit(1);
+  }, [clearRangeError, animateEdit]);
+
+  const handleBlur = useCallback(() => {
+    commitDraft();
+    animateEdit(0);
+  }, [commitDraft, animateEdit]);
+
+  const handleNextPress = useCallback(() => {
     Keyboard.dismiss();
-    
-    navigation.navigate('ContinueSetup', { goalMl });
-  };
+    navigation.reset({ index: 0, routes: [{ name: 'Home', params: { goalMl } }] });
+  }, [navigation, goalMl]);
 
   const liftY = editProgress.interpolate({
     inputRange: [0, 1],
@@ -216,11 +254,7 @@ export default function DailyGoalResultScreen({
     outputRange: [1, 0],
   });
 
-  const message = hasRangeError
-    ? RANGE_MESSAGE
-    : isOutsideRecommended(goalMl)
-      ? UNUSUAL_MESSAGE
-      : null;
+  const message = resolveMessage(goalMl, hasRangeError);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -252,7 +286,7 @@ export default function DailyGoalResultScreen({
                 style={[
                   styles.baseText,
                   styles.goalRow,
-                  { fontSize: goalFontSize, lineHeight: goalLineHeight },
+                  { fontSize: goalFontSize, lineHeight: withLineHeight(goalFontSize) },
                 ]}
               >
                 <Text style={styles.unit}>{UNIT_LITER}</Text>
@@ -262,7 +296,7 @@ export default function DailyGoalResultScreen({
               <TextInput
                 ref={inputRef}
                 value={draft}
-                onChangeText={handleChangeText}
+                onChangeText={changeDraft}
                 onFocus={handleFocus}
                 onBlur={handleBlur}
                 onSubmitEditing={Keyboard.dismiss}
@@ -275,7 +309,7 @@ export default function DailyGoalResultScreen({
             </Pressable>
           </Animated.View>
 
-          {message && (
+          {message !== null && (
             <Text
               style={[
                 styles.baseText,
@@ -299,7 +333,7 @@ export default function DailyGoalResultScreen({
               {
                 marginTop: scaleByWidth(DESIGN_TITLE_TOP),
                 fontSize: titleFontSize,
-                lineHeight: titleFontSize * LINE_HEIGHT_RATIO,
+                lineHeight: withLineHeight(titleFontSize),
                 opacity: titleOpacity,
               },
             ]}

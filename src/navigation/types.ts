@@ -21,4 +21,5 @@ export type RootStackParamList = {
   Name: { gender: Gender; age: number };
   ReviewData: ReviewDataParams;
   DailyGoalResult: DailyGoalResultParams;
+  Home: { goalMl: number };
 };
