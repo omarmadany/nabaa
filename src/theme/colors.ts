@@ -11,6 +11,9 @@ export const colors = {
   textPrimary: '#0B2E4F',
   textMuted: '#5B7A94',
   homeBackground: '#F5F9FE',
+  statBox: '#F6F8FA',
+  textAccent: '#35607F',
+
 } as const;
 
 // ── Types ───────────────────────────────────────

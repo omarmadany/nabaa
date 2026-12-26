@@ -2,6 +2,7 @@
 import {
   Tajawal_400Regular,
   Tajawal_500Medium,
+  Tajawal_700Bold,
 } from '@expo-google-fonts/tajawal';
 
 // ── Font Assets ───────────────────────────────────────
@@ -9,12 +10,14 @@ import {
 export const fontAssets = {
   Tajawal_400Regular,
   Tajawal_500Medium,
+  Tajawal_700Bold,
 };
 
 // ── Font Families ───────────────────────────────────────
 export const fontFamily = {
   regular: 'Tajawal_400Regular',
   medium: 'Tajawal_500Medium',
+  bold: 'Tajawal_700Bold',
 } as const satisfies Record<string, keyof typeof fontAssets>;
 
 // ── Types ───────────────────────────────────────
