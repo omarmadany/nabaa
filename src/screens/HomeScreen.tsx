@@ -1,12 +1,21 @@
 // ── Imports ───────────────────────────────────────
-import { StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { StyleSheet, View } from 'react-native';
 
+import GoalCard from '../components/GoalCard';
+import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme/colors';
 
+// ── Types ───────────────────────────────────────
+type HomeScreenProps = NativeStackScreenProps<RootStackParamList, 'Home'>;
+
 // ── Screen ───────────────────────────────────────
-export default function HomeScreen() {
-  return <SafeAreaView style={styles.container} />;
+export default function HomeScreen({ route }: HomeScreenProps) {
+  return (
+    <View style={styles.container}>
+      <GoalCard goalMl={route.params.goalMl} />
+    </View>
+  );
 }
 
 // ── Styles ───────────────────────────────────────
